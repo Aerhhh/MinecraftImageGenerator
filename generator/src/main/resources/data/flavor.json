@@ -381,6 +381,18 @@
         }
     },
     {
+        "icon": "-",
+        "name": "timid",
+        "stat": "Timid",
+        "display": "- Timid",
+        "color": "YELLOW",
+        "subColor": null,
+        "parseType": "NORMAL",
+        "packOverrides": {
+            "hypixel:skyblock": "\uE088"
+        }
+    },
+    {
         "icon": "♢",
         "name": "fuel",
         "stat": "Fuel",
