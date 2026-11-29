@@ -369,6 +369,18 @@
         }
     },
     {
+        "icon": "-",
+        "name": "critter",
+        "stat": "Critter",
+        "display": "- Critter",
+        "color": "GREEN",
+        "subColor": null,
+        "parseType": "NORMAL",
+        "packOverrides": {
+            "hypixel:skyblock": "\uE087"
+        }
+    },
+    {
         "icon": "♢",
         "name": "fuel",
         "stat": "Fuel",
