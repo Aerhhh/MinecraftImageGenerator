@@ -41,18 +41,6 @@ class MinecraftTooltipGeneratorAnsiTest {
     }
 
     @Test
-    void doesntUseStandardAnsiColorsOnlyForExactPaletteMatchesWhenSpecified() {
-        MinecraftTooltipGenerator generator = new MinecraftTooltipGenerator.Builder()
-            .withItemLore("&#ff0000Red\n&#123456Custom")
-            .build();
-
-        assertEquals(
-            "[38;2;255;0;0mRed\n\u001B[38;2;18;52;86mCustom",
-            generator.renderAnsi(false)
-        );
-    }
-
-    @Test
     void canDisableStandardAnsiColorMapping() {
         MinecraftTooltipGenerator generator = new MinecraftTooltipGenerator.Builder()
             .withItemLore("&#ff0000Red\n&#123456Custom")
