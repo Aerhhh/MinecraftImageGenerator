@@ -144,7 +144,9 @@ public class MinecraftTooltipGenerator implements Generator {
 
     private void appendAnsiLine(StringBuilder output, LineSegment line, AnsiState state) {
         for (ColorSegment segment : line.getSegments()) {
-            String text = segment.isObfuscated() ? "X" : segment.getText();
+            String text = segment.isObfuscated()
+                ? "X".repeat(segment.getText().codePointCount(0, segment.getText().length()))
+                : segment.getText();
             if (text.isEmpty()) {
                 continue;
             }
