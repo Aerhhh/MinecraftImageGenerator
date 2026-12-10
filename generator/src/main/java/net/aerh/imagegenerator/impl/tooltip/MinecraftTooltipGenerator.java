@@ -189,12 +189,7 @@ public class MinecraftTooltipGenerator implements Generator {
             addAttributeCode(codes, bold, next.bold(), "1", "22");
             addAttributeCode(codes, italic, next.italic(), "3", "23");
             addAttributeCode(codes, underlined, next.underlined(), "4", "24");
-            if (next.obfuscated() && strikethrough) {
-                codes.add("29");
-                codes.add("9");
-            } else {
-                addAttributeCode(codes, strikethrough, next.strikethrough(), "9", "29");
-            }
+            addAttributeCode(codes, strikethrough, next.strikethrough(), "9", "29");
             if (rgb != next.rgb()) {
                 codes.add(foregroundCode(next.rgb(), useStandardAnsiColors));
             }

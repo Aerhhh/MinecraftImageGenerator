@@ -65,7 +65,7 @@ class MinecraftTooltipGeneratorAnsiTest {
             \u001B[3mItalic
             \u001B[4mUnderline
             \u001B[9mStrike
-            \u001B[29;9mX\
+            XXXXXX\
             """,
             generator.renderAnsi()
         );
