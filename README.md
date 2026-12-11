@@ -107,6 +107,12 @@ new MinecraftItemGenerator.Builder()
     .withItem("diamond_sword")
     .build();
 
+// Show a stack count in the bottom-right corner
+new MinecraftItemGenerator.Builder()
+    .withItem("diamond_sword")
+    .withStackSize(12)
+    .build();
+
 // Animated enchant glint
 GeneratedObject glint = new GeneratorImageBuilder()
     .addGenerator(new MinecraftItemGenerator.Builder()
