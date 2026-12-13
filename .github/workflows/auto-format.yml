@@ -28,7 +28,7 @@ jobs:
       - name: Apply EditorConfig formatting
         run: mvn -B -ntp org.ec4j.maven:editorconfig-maven-plugin:format
       - name: Commit formatted sources
-        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7
+        uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6 # v7
         with:
           commit_message: "Apply EditorConfig Formatting"
           branch: ${{ github.event.pull_request.head.ref }}
