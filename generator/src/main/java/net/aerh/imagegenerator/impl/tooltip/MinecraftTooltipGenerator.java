@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
+import lib.minecraft.text.ChatColor;
 import net.hypixel.nerdbot.marmalade.Range;
 import net.hypixel.nerdbot.marmalade.Tuple;
 import net.aerh.imagegenerator.context.GenerationContext;
@@ -27,11 +28,13 @@ import net.aerh.imagegenerator.parser.ParseContext;
 import net.aerh.imagegenerator.text.PackGlyphDispatcher;
 import net.aerh.imagegenerator.text.TextColorRemap;
 import net.aerh.imagegenerator.parser.text.RarityFooterParser;
+import net.aerh.imagegenerator.text.segment.ColorSegment;
 import net.aerh.imagegenerator.text.segment.LineSegment;
 import net.aerh.imagegenerator.text.wrapper.TextWrapper;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -68,19 +71,7 @@ public class MinecraftTooltipGenerator implements Generator {
     public @NotNull GeneratedObject render(@Nullable GenerationContext generationContext) throws GeneratorException {
         log.debug("Rendering tooltip for '{}'", name);
 
-        // Configure tooltip rendering before generating
-        TooltipSettings settings = new TooltipSettings(
-            name,
-            type,
-            alpha,
-            padding,
-            !normalItem,
-            maxLineLength,
-            renderBorder,
-            centeredText,
-            scaleFactor,
-            generationContext != null && generationContext.aprilFools()
-        );
+        TooltipSettings settings = createSettings(generationContext != null && generationContext.aprilFools());
 
         MinecraftTooltip tooltip = parseLore(itemLore, settings).render();
 
@@ -103,6 +94,157 @@ public class MinecraftTooltipGenerator implements Generator {
             BufferedImage tooltipImage = tooltip.getImage();
             log.debug("Rendered static tooltip for '{}' (dimensions {}x{})", name, tooltipImage.getWidth(), tooltipImage.getHeight());
             return new GeneratedObject(tooltipImage);
+        }
+    }
+
+    /**
+     * Renders the tooltip's text and formatting as ANSI SGR sequences. The output uses truecolor. Obfuscated runs are
+     * represented by a single strikethrough {@code X}.
+     */
+    public @NotNull String renderAnsi() {
+        return renderAnsi(false);
+    }
+
+    /**
+     * Renders the tooltip as ANSI, optionally mapping exact matches to the standard 16-color
+     * palette instead of always using truecolor.
+     *
+     * @param useStandardAnsiColors whether to use standard ANSI color codes for exact palette matches, if you don't
+     *                              know what you are doing this should probably be set to false
+     */
+    public @NotNull String renderAnsi(boolean useStandardAnsiColors) {
+        List<LineSegment> lines = parseLore(itemLore, createSettings(false)).getLines();
+        StringBuilder output = new StringBuilder();
+        AnsiState state = new AnsiState(useStandardAnsiColors);
+
+        for (int lineIndex = 0; lineIndex < lines.size(); lineIndex++) {
+            if (lineIndex > 0) {
+                output.append('\n');
+            }
+            appendAnsiLine(output, lines.get(lineIndex), state);
+        }
+
+        return output.toString();
+    }
+
+    private TooltipSettings createSettings(boolean aprilFools) {
+        return new TooltipSettings(
+            name,
+            type,
+            alpha,
+            padding,
+            !normalItem,
+            maxLineLength,
+            renderBorder,
+            centeredText,
+            scaleFactor,
+            aprilFools
+        );
+    }
+
+    private void appendAnsiLine(StringBuilder output, LineSegment line, AnsiState state) {
+        for (ColorSegment segment : line.getSegments()) {
+            String text = segment.isObfuscated()
+                ? "X".repeat(segment.getText().codePointCount(0, segment.getText().length()))
+                : segment.getText();
+            if (text.isEmpty()) {
+                continue;
+            }
+
+            int rgb = segment.getColor().orElse(ChatColor.Legacy.GRAY).rgb() & 0xFFFFFF;
+            if (textColorRemap != null) {
+                rgb = textColorRemap.foreground(new Color(rgb)).getRGB() & 0xFFFFFF;
+            }
+            state.appendStyle(output, new AnsiStyle(
+                rgb,
+                segment.isBold(),
+                segment.isItalic(),
+                segment.isUnderlined(),
+                segment.isStrikethrough() || segment.isObfuscated(),
+                segment.isObfuscated()
+            ));
+            output.append(text);
+        }
+    }
+
+    private record AnsiStyle(int rgb, boolean bold, boolean italic, boolean underlined,
+                             boolean strikethrough, boolean obfuscated) {
+    }
+
+    private static final class AnsiState {
+        private static final String ESC = "\u001B[";
+        private final boolean useStandardAnsiColors;
+        private int rgb = -1;
+        private boolean bold;
+        private boolean italic;
+        private boolean underlined;
+        private boolean strikethrough;
+
+        private AnsiState(boolean useStandardAnsiColors) {
+            this.useStandardAnsiColors = useStandardAnsiColors;
+        }
+
+        private void appendStyle(StringBuilder output, AnsiStyle next) {
+            List<String> codes = new ArrayList<>();
+            addAttributeCode(codes, bold, next.bold(), "1", "22");
+            addAttributeCode(codes, italic, next.italic(), "3", "23");
+            addAttributeCode(codes, underlined, next.underlined(), "4", "24");
+            addAttributeCode(codes, strikethrough, next.strikethrough(), "9", "29");
+            if (rgb != next.rgb()) {
+                codes.add(foregroundCode(next.rgb(), useStandardAnsiColors));
+            }
+            if (!codes.isEmpty()) {
+                output.append(ESC).append(String.join(";", codes)).append('m');
+            }
+
+            rgb = next.rgb();
+            bold = next.bold();
+            italic = next.italic();
+            underlined = next.underlined();
+            strikethrough = next.strikethrough();
+        }
+
+        private static void addAttributeCode(List<String> codes, boolean current, boolean next,
+                                             String enable, String disable) {
+            if (current != next) {
+                codes.add(next ? enable : disable);
+            }
+        }
+
+        private static String foregroundCode(int rgb, boolean useStandardAnsiColors) {
+            if (!useStandardAnsiColors) {
+                return truecolorCode(rgb);
+            }
+
+            // Match the canonical 16-color ANSI RGB palette exactly before using truecolor.
+            int standardCode = switch (rgb) {
+                case 0x000000 -> 30;
+                case 0x800000 -> 31;
+                case 0x008000 -> 32;
+                case 0x808000 -> 33;
+                case 0x000080 -> 34;
+                case 0x800080 -> 35;
+                case 0x008080 -> 36;
+                case 0xC0C0C0 -> 37;
+                case 0x808080 -> 90;
+                case 0xFF0000 -> 91;
+                case 0x00FF00 -> 92;
+                case 0xFFFF00 -> 93;
+                case 0x0000FF -> 94;
+                case 0xFF00FF -> 95;
+                case 0x00FFFF -> 96;
+                case 0xFFFFFF -> 97;
+                default -> -1;
+            };
+            if (standardCode >= 0) {
+                return Integer.toString(standardCode);
+            }
+
+            return truecolorCode(rgb);
+        }
+
+        private static String truecolorCode(int rgb) {
+            return "38;2;" + (rgb >> 16 & 0xFF) + ";" + (rgb >> 8 & 0xFF) + ";" + (rgb & 0xFF);
         }
     }
 
