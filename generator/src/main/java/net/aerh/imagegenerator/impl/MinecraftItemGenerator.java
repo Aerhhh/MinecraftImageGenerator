@@ -31,8 +31,9 @@ import net.aerh.imagegenerator.util.AnimatedGifEncoder;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -67,6 +68,7 @@ public class MinecraftItemGenerator implements Generator {
     // new to the render cache key.
     @Nullable
     private final Integer dyedColor;
+    private final int stackSize;
     private final boolean enchanted;
     private final boolean hoverEffect;
     private final Integer durabilityPercent;
@@ -114,13 +116,16 @@ public class MinecraftItemGenerator implements Generator {
 
         if (context.isAnimated()) {
             try {
+                List<BufferedImage> frames = context.getAnimationFrames().stream()
+                    .map(this::withStackSize)
+                    .toList();
                 byte[] gifData = AnimatedGifEncoder.encode(
-                    context.getAnimationFrames(),
+                    frames,
                     context.getFrameDelayMs()
                 );
                 log.debug("Rendered animated item '{}' ({} frames, delay {}ms)",
-                    displayId(), context.getAnimationFrames().size(), context.getFrameDelayMs());
-                return new GeneratedObject(gifData, context.getAnimationFrames(), context.getFrameDelayMs());
+                    displayId(), frames.size(), context.getFrameDelayMs());
+                return new GeneratedObject(gifData, frames, context.getFrameDelayMs());
             } catch (IOException e) {
                 throw new GeneratorException("Failed to encode animation", e);
             }
@@ -128,7 +133,7 @@ public class MinecraftItemGenerator implements Generator {
 
         log.debug("Rendered static item '{}' (dimensions {}x{})",
             displayId(), finalImage.getWidth(), finalImage.getHeight());
-        return new GeneratedObject(finalImage);
+        return new GeneratedObject(withStackSize(finalImage));
     }
 
     /** The identifier used for logs, effect metadata and error messages. */
@@ -166,7 +171,7 @@ public class MinecraftItemGenerator implements Generator {
                 case PackItemVisual.Sprite sprite -> PackSprites.scaleToCanvas(sprite.sprite(), 256);
                 case PackItemVisual.ElementsRaster raster -> raster.image();
             };
-            frames.add(applyStaticEffects(base));
+            frames.add(withStackSize(applyStaticEffects(base)));
         }
         List<Integer> delaysMs = animation.stepTicks().stream()
             .map(AnimationTimeline::ticksToMillis)
@@ -198,6 +203,25 @@ public class MinecraftItemGenerator implements Generator {
             contextBuilder.putMetadata("durabilityPercent", durabilityPercent);
         }
         return effectPipeline.execute(contextBuilder.build()).getImage();
+    }
+
+    private BufferedImage withStackSize(BufferedImage image) {
+        if (stackSize <= 1) {
+            return image;
+        }
+
+        BufferedImage copy = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = copy.createGraphics();
+        try {
+            graphics.drawImage(image, 0, 0, null);
+            int scale = MinecraftInventoryGenerator.getScaleFactor();
+            int slotSize = 18 * scale;
+            MinecraftInventoryGenerator.drawStackCount(graphics, stackSize,
+                copy.getWidth() - slotSize, copy.getHeight() - slotSize, scale);
+        } finally {
+            graphics.dispose();
+        }
+        return copy;
     }
 
     /** A base item image and whether it came from the selected pack rather than vanilla. */
@@ -283,6 +307,7 @@ public class MinecraftItemGenerator implements Generator {
         private boolean fullGuiRotations;
         private String data;
         private String color;
+        private int stackSize = 1;
         private boolean enchanted;
         private boolean hoverEffect;
         private Integer durabilityPercent;
@@ -369,6 +394,19 @@ public class MinecraftItemGenerator implements Generator {
          */
         public MinecraftItemGenerator.Builder withColor(String color) {
             this.color = color;
+            return this;
+        }
+
+        /**
+         * Sets the stack count shown at the bottom-right of the rendered item.
+         *
+         * @param stackSize stack size from 1 to 64; 1 hides the count
+         */
+        public MinecraftItemGenerator.Builder withStackSize(int stackSize) {
+            if (stackSize < 1 || stackSize > 64) {
+                throw new IllegalArgumentException("stackSize must be between 1 and 64");
+            }
+            this.stackSize = stackSize;
             return this;
         }
 
@@ -476,7 +514,7 @@ public class MinecraftItemGenerator implements Generator {
             Integer dyedColor = dyed.isPresent() ? dyed.getAsInt() : null;
 
             return new MinecraftItemGenerator(
-                itemId, itemModel, customModelData, itemDamage, fullGuiRotations, data, color, dyedColor,
+                itemId, itemModel, customModelData, itemDamage, fullGuiRotations, data, color, dyedColor, stackSize,
                 enchanted, hoverEffect, durabilityPercent, overlayLoader, effectPipeline,
                 packId, packRepository
             );
