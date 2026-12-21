@@ -55,7 +55,7 @@ class MinecraftTooltipGeneratorAnsiTest {
     @Test
     void rendersFormattingAndReplacesObfuscatedRunsWithStrikethroughX() {
         MinecraftTooltipGenerator generator = new MinecraftTooltipGenerator.Builder()
-            .withItemLore("&lBold\n&rPlain\n&oItalic\n&nUnderline\n&mStrike\n&kHidden")
+            .withItemLore("&lBold\n&rPlain\n&oItalic\n&nUnderline\n&mStrike\n&rReset\n&kHidden")
             .build();
 
         assertEquals(
@@ -65,7 +65,8 @@ class MinecraftTooltipGeneratorAnsiTest {
             \u001B[3mItalic
             \u001B[4mUnderline
             \u001B[9mStrike
-            XXXXXX\
+            \u001B[23;24;29mReset
+            \u001B[3;4;9mXXXXXX\
             """,
             generator.renderAnsi()
         );

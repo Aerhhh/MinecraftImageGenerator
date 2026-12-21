@@ -99,7 +99,7 @@ public class MinecraftTooltipGenerator implements Generator {
 
     /**
      * Renders the tooltip's text and formatting as ANSI SGR sequences. The output uses truecolor. Obfuscated runs are
-     * represented by a single strikethrough {@code X}.
+     * represented by strikethrough {@code X}'s.
      */
     public @NotNull String renderAnsi() {
         return renderAnsi(false);
@@ -107,7 +107,7 @@ public class MinecraftTooltipGenerator implements Generator {
 
     /**
      * Renders the tooltip as ANSI, optionally mapping exact matches to the standard 16-color
-     * palette instead of always using truecolor.
+     * palette instead of always using truecolor. Obfuscated runs are represented by strikethrough {@code X}'s.
      *
      * @param useStandardAnsiColors whether to use standard ANSI color codes for exact palette matches, if you don't
      *                              know what you are doing this should probably be set to false
@@ -160,16 +160,13 @@ public class MinecraftTooltipGenerator implements Generator {
                 segment.isBold(),
                 segment.isItalic(),
                 segment.isUnderlined(),
-                segment.isStrikethrough() || segment.isObfuscated(),
-                segment.isObfuscated()
+                segment.isStrikethrough() || segment.isObfuscated()
             ));
             output.append(text);
         }
     }
 
-    private record AnsiStyle(int rgb, boolean bold, boolean italic, boolean underlined,
-                             boolean strikethrough, boolean obfuscated) {
-    }
+    private record AnsiStyle(int rgb, boolean bold, boolean italic, boolean underlined, boolean strikethrough) { }
 
     private static final class AnsiState {
         private static final String ESC = "\u001B[";
