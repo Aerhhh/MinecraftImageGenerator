@@ -28,17 +28,27 @@ class DisplayToolTest {
         assertFalse(request.hoverEffect());
         assertNull(request.skinValue());
         assertEquals(100, request.durability());
+        assertEquals(1, request.amount());
         assertNull(request.packId());
     }
 
     @Test
     void nullBoxedValuesKeepDefaults() {
         DisplayRequest request = DisplayRequest.builder().itemId("stone")
-            .enchanted(null).hoverEffect(null).durability(null).build();
+            .enchanted(null).hoverEffect(null).durability(null).amount(null).build();
 
         assertFalse(request.enchanted());
         assertFalse(request.hoverEffect());
         assertEquals(100, request.durability());
+        assertEquals(1, request.amount());
+    }
+
+    @Test
+    void amountMustBeWithinInventoryLimits() {
+        assertThrows(IllegalArgumentException.class,
+            () -> DisplayRequest.builder().itemId("stone").amount(0).build());
+        assertThrows(IllegalArgumentException.class,
+            () -> DisplayRequest.builder().itemId("stone").amount(65).build());
     }
 
     @Test

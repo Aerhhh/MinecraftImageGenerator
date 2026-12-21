@@ -18,7 +18,7 @@ public record ItemRequest(String itemName, String itemLore, String type, String 
                           @Nullable String itemId, @Nullable String itemModel, @Nullable String color, @Nullable String skinValue,
                           @Nullable String recipe, int alpha, int padding, boolean enchanted, boolean centered, boolean firstLinePadding,
                           int maxLineLength, MinecraftTooltipGenerator.TooltipSide tooltipSide, boolean renderBorder, int durability,
-                          @Nullable PackId packId, @Nullable String tooltipStyle) {
+                          int amount, @Nullable PackId packId, @Nullable String tooltipStyle) {
 
     public static final String DEFAULT_TYPE = "";
     public static final String DEFAULT_RARITY = "none";
@@ -31,8 +31,12 @@ public record ItemRequest(String itemName, String itemLore, String type, String 
     public static final MinecraftTooltipGenerator.TooltipSide DEFAULT_TOOLTIP_SIDE = MinecraftTooltipGenerator.TooltipSide.RIGHT;
     public static final boolean DEFAULT_RENDER_BORDER = true;
     public static final int DEFAULT_DURABILITY = 100;
+    public static final int DEFAULT_AMOUNT = 1;
 
     public ItemRequest {
+        if (amount < 1 || amount > 64) {
+            throw new IllegalArgumentException("amount must be between 1 and 64");
+        }
         Required.check(itemName, "item_name");
         Required.check(itemLore, "item_lore");
         Required.check(type, "type");
@@ -83,6 +87,7 @@ public record ItemRequest(String itemName, String itemLore, String type, String 
         private MinecraftTooltipGenerator.TooltipSide tooltipSide = DEFAULT_TOOLTIP_SIDE;
         private boolean renderBorder = DEFAULT_RENDER_BORDER;
         private int durability = DEFAULT_DURABILITY;
+        private int amount = DEFAULT_AMOUNT;
         private PackId packId;
         private String tooltipStyle;
 
@@ -184,6 +189,11 @@ public record ItemRequest(String itemName, String itemLore, String type, String 
             return this;
         }
 
+        public Builder amount(@Nullable Integer amount) {
+            this.amount = Objects.requireNonNullElse(amount, this.amount);
+            return this;
+        }
+
         public Builder packId(@Nullable PackId packId) {
             this.packId = packId;
             return this;
@@ -197,7 +207,7 @@ public record ItemRequest(String itemName, String itemLore, String type, String 
         public ItemRequest build() {
             return new ItemRequest(itemName, itemLore, type, rarity, itemId, itemModel, color, skinValue, recipe,
                 alpha, padding, enchanted, centered, firstLinePadding, maxLineLength, tooltipSide, renderBorder,
-                durability, packId, tooltipStyle);
+                durability, amount, packId, tooltipStyle);
         }
     }
 }

@@ -3,11 +3,11 @@ package net.aerh.imagegenerator.impl;
 import net.aerh.imagegenerator.testsupport.ImageAssertions;
 import org.junit.jupiter.api.Test;
 
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MinecraftItemGeneratorStackSizeTest {
 
@@ -31,28 +31,19 @@ class MinecraftItemGeneratorStackSizeTest {
         assertEquals(plain.getWidth(), stacked.getWidth());
         assertEquals(plain.getHeight(), stacked.getHeight());
 
-        int changedPixels = 0;
-        int minX = stacked.getWidth();
-        int minY = stacked.getHeight();
-        int maxX = 0;
-        int maxY = 0;
-        for (int y = 0; y < stacked.getHeight(); y++) {
-            for (int x = 0; x < stacked.getWidth(); x++) {
-                if (plain.getRGB(x, y) != stacked.getRGB(x, y)) {
-                    changedPixels++;
-                    minX = Math.min(minX, x);
-                    minY = Math.min(minY, y);
-                    maxX = Math.max(maxX, x);
-                    maxY = Math.max(maxY, y);
-                }
-            }
+        BufferedImage expected = new BufferedImage(plain.getWidth(), plain.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = expected.createGraphics();
+        try {
+            graphics.drawImage(plain, 0, 0, null);
+            int scale = 16;
+            int slotSize = 18 * scale;
+            MinecraftInventoryGenerator.drawStackCount(graphics, 12,
+                expected.getWidth() - slotSize, expected.getHeight() - slotSize, scale);
+        } finally {
+            graphics.dispose();
         }
 
-        assertTrue(changedPixels > 0, "stack count should add visible pixels");
-        assertTrue(minX >= 100, "stack count should be in the lower-right area");
-        assertTrue(minY >= 100, "stack count should be in the lower-right area");
-        assertTrue(maxX >= 200, "stack count should reach the right edge");
-        assertTrue(maxY >= 200, "stack count should reach the bottom edge");
+        ImageAssertions.assertPixelsEqual(expected, stacked, "stack count badge placement");
     }
 
     @Test

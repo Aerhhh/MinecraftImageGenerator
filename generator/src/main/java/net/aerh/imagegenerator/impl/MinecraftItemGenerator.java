@@ -214,7 +214,7 @@ public class MinecraftItemGenerator implements Generator {
         Graphics2D graphics = copy.createGraphics();
         try {
             graphics.drawImage(image, 0, 0, null);
-            int scale = MinecraftInventoryGenerator.getScaleFactor();
+            int scale = ELEMENTS_PX_PER_GUI_PX;
             int slotSize = 18 * scale;
             MinecraftInventoryGenerator.drawStackCount(graphics, stackSize,
                 copy.getWidth() - slotSize, copy.getHeight() - slotSize, scale);

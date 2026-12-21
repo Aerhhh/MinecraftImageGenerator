@@ -51,6 +51,7 @@ public final class ItemTool {
                     .isEnchanted(request.enchanted());
                 PackTheming.applyItemPack(packService, itemBuilder, request.packId());
                 itemBuilder.withDurability(request.durability());
+                itemBuilder.withStackSize(request.amount());
 
                 generatorImageBuilder.addGenerator(itemBuilder.build());
             }
