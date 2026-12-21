@@ -31,9 +31,9 @@ import net.aerh.imagegenerator.util.AnimatedGifEncoder;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import javax.imageio.ImageIO;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
