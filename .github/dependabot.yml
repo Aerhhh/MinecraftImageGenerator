@@ -10,3 +10,8 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      # init and analyze must run the same version, or the CodeQL run fails on the mismatch.
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
