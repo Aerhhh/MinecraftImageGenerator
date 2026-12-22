@@ -11,13 +11,18 @@ import java.util.Objects;
  * {@code /gen display} command.
  */
 public record DisplayRequest(@Nullable String itemId, @Nullable String itemModel, @Nullable String data, @Nullable String color,
-                             boolean enchanted, boolean hoverEffect, @Nullable String skinValue, int durability, @Nullable PackId packId) {
+                             boolean enchanted, boolean hoverEffect, @Nullable String skinValue, int durability, int amount,
+                             @Nullable PackId packId) {
 
     public static final boolean DEFAULT_ENCHANTED = false;
     public static final boolean DEFAULT_HOVER_EFFECT = false;
     public static final int DEFAULT_DURABILITY = 100;
+    public static final int DEFAULT_AMOUNT = 1;
 
     public DisplayRequest {
+        if (amount < 1 || amount > 64) {
+            throw new IllegalArgumentException("amount must be between 1 and 64");
+        }
         itemId = Strings.blankToNull(itemId);
         itemModel = Strings.blankToNull(itemModel);
         data = Strings.blankToNull(data);
@@ -39,6 +44,7 @@ public record DisplayRequest(@Nullable String itemId, @Nullable String itemModel
         private boolean hoverEffect = DEFAULT_HOVER_EFFECT;
         private String skinValue;
         private int durability = DEFAULT_DURABILITY;
+        private int amount = DEFAULT_AMOUNT;
         private PackId packId;
 
         public Builder itemId(@Nullable String itemId) {
@@ -81,13 +87,18 @@ public record DisplayRequest(@Nullable String itemId, @Nullable String itemModel
             return this;
         }
 
+        public Builder amount(@Nullable Integer amount) {
+            this.amount = Objects.requireNonNullElse(amount, this.amount);
+            return this;
+        }
+
         public Builder packId(@Nullable PackId packId) {
             this.packId = packId;
             return this;
         }
 
         public DisplayRequest build() {
-            return new DisplayRequest(itemId, itemModel, data, color, enchanted, hoverEffect, skinValue, durability, packId);
+            return new DisplayRequest(itemId, itemModel, data, color, enchanted, hoverEffect, skinValue, durability, amount, packId);
         }
     }
 }

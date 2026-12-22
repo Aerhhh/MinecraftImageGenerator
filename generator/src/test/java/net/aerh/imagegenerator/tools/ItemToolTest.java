@@ -46,6 +46,7 @@ class ItemToolTest {
         assertEquals(MinecraftTooltipGenerator.TooltipSide.RIGHT, request.tooltipSide());
         assertTrue(request.renderBorder());
         assertEquals(100, request.durability());
+        assertEquals(1, request.amount());
         assertNull(request.packId());
         assertNull(request.tooltipStyle());
     }
@@ -54,6 +55,14 @@ class ItemToolTest {
     void requiredFieldsAreEnforced() {
         assertThrows(GeneratorValidationException.class, () -> ItemRequest.builder().itemLore("x").build());
         assertThrows(GeneratorValidationException.class, () -> ItemRequest.builder().itemName("x").build());
+    }
+
+    @Test
+    void amountMustBeWithinInventoryLimits() {
+        assertThrows(IllegalArgumentException.class,
+            () -> minimal().amount(0).build());
+        assertThrows(IllegalArgumentException.class,
+            () -> minimal().amount(65).build());
     }
 
     @Test

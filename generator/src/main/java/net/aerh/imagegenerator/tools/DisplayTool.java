@@ -49,6 +49,7 @@ public final class DisplayTool {
                 .withHoverEffect(request.hoverEffect());
             PackTheming.applyItemPack(packService, itemBuilder, request.packId());
             itemBuilder.withDurability(request.durability());
+            itemBuilder.withStackSize(request.amount());
 
             item.addGenerator(itemBuilder.build());
         }
