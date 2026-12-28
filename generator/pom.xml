@@ -20,7 +20,7 @@
             <artifactId>Marmalade</artifactId>
             <!-- Pinned to a commit rather than the moving master snapshot, so a build always gets the
                  same code. Renovate proposes each bump (renovate.json). -->
-            <version>eef81aa0ff</version>
+            <version>c5b347336ccc11cc82349d2c31b7563819e67c41</version>
             <!-- Marmalade's database, classpath-scanning and commons-lang code is never reached from
                  here, so its libraries are left out of every consumer's classpath. -->
             <exclusions>
